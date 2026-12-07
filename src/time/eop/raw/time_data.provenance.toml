@@ -1,5 +1,5 @@
-fetched_utc = "2026-11-30T17:12:06"
+fetched_utc = "2026-12-07T17:19:39"
 utc_tai_sha256 = "54e702abdc388ae3bf8cfc5f126900a5277829ad90e80f6773df6e714a133642"
 delta_t_observed_sha256 = "7396fcfdad33856b5242f288887678d75f3803494fa79394bc02f37eb99efc1e"
 delta_t_predictions_sha256 = "5d864fddd30b2c64d2a86d3debbb25604eb5de44370c96bccf2abd5463f3db08"
-eop_finals_sha256 = "341b52348ea8ce02ca137744a7072c60504fc27d69a2a57b02d891daaa8ccfe4"
+eop_finals_sha256 = "e39100e6c73bfac1c56ec81cf08152f39bad973947b320a21edaa6ae38a7c4cb"
