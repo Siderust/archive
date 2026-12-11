@@ -1,0 +1,16 @@
+{
+  "fields": [
+    {
+      "path": "Cargo.toml",
+      "pattern": "^version\\s*=\\s*\"(?P<version>\\d+\\.\\d+\\.\\d+)\"$"
+    }
+  ],
+  "cargo_locks": [
+    {
+      "path": "Cargo.lock",
+      "packages": [
+        "siderust-archive"
+      ]
+    }
+  ]
+}

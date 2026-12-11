@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tarfile
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ spec = importlib.util.spec_from_file_location(
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
+REPO = Path(__file__).resolve().parents[1]
 TAG = "v0.1.6"
 VERSION = TAG[1:]
 NOTES = "### Fixed\n- Release test."
@@ -33,20 +35,11 @@ class MetadataTest(unittest.TestCase):
             with self.subTest(tag=tag), self.assertRaises(release.Blocked):
                 release.tag_version(tag)
 
-    def test_semver_and_patch_selection(self):
+    def test_semver_tag_selection(self):
         self.assertEqual(release.tag_version("v2.3.4-alpha.2+build.06"), "2.3.4-alpha.2+build.06")
-        self.assertEqual(release.next_patch("2.3.99"), "2.3.100")
-        with self.assertRaisesRegex(release.Blocked, "stable release baseline"):
-            release.next_patch("2.3.4-alpha")
 
-    def test_changelog_insertion_and_idempotency(self):
-        old = f"# Changelog\n\n## [{VERSION}]\n\nPrevious release.\n"
-        updated, notes = release.change_entry(old, "0.1.7", "2026-11-12", NOTES)
-        self.assertIn("## [Unreleased]\n\n## [0.1.7]", updated)
-        self.assertIn("Previous release.", updated)
-        self.assertEqual(notes, NOTES)
-        self.assertEqual(release.change_entry(updated, "0.1.7", "2026-11-13", "Different"),
-                         (updated, NOTES))
+    def test_changelog_reads_generated_notes(self):
+        self.assertEqual(release.change_entry(CHANGELOG, VERSION), (CHANGELOG, NOTES))
 
     def test_missing_empty_and_duplicate_changelog(self):
         for text in ("# Changelog\n", f"## [{VERSION}]\n", CHANGELOG + f"\n## [{VERSION}]\n"):
@@ -116,6 +109,11 @@ class GitReleaseTest(unittest.TestCase):
             path = Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("scientific data")
+        for name in (".cz.toml", "scripts/commitizen-changelog.j2", "scripts/commitizen-sync.py", "scripts/release-sync.json"):
+            path = Path(name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / name, path)
+        Path(".cz.toml").write_text(Path(".cz.toml").read_text().replace('version = "0.2.4"', f'version = "{VERSION}"'))
         self.base = self.commit()
         release.git("push", "origin", "HEAD:refs/heads/main")
         self.registry = self.enterContext(patch.object(release, "registry_entry", return_value=None))
@@ -239,10 +237,11 @@ class GitReleaseTest(unittest.TestCase):
         self.prepare_from_published_baseline()
         commit = release.tag_commit("0.1.7")
         self.assertEqual(release.check_metadata(), "0.1.7")
-        self.assertEqual(release.git("rev-parse", f"{commit}^"), self.base)
+        self.assertEqual(release.git("rev-parse", f"{commit}^^"), self.base)
         self.assertEqual(release.git("rev-parse", release.MAIN), commit)
         self.assertEqual(release.git("cat-file", "-t", release.tag_ref("0.1.7")), "tag")
         self.assertEqual(self.output.read_text(), f"tag=v0.1.7\ncommit={commit}\n")
+        self.assertIn("refresh bundled IERS/USNO snapshot", Path("CHANGELOG.md").read_text())
         self.validate.assert_called_once_with()
 
     def test_remote_main_advances_during_validation(self):
@@ -260,9 +259,7 @@ class GitReleaseTest(unittest.TestCase):
     def test_competing_tag_rejects_atomic_push_without_updating_main(self):
         def reserve():
             tag = "v0.1.7"
-            release.git("tag", "-am", "Competing tag", tag, self.base)
-            release.git("push", "origin", f"refs/tags/{tag}")
-            release.git("tag", "-d", tag)
+            release.git("--git-dir", self.remote, "tag", "-am", "Competing tag", tag, self.base)
         self.validate.side_effect = reserve
         with self.assertRaises(subprocess.CalledProcessError):
             self.prepare_from_published_baseline()
