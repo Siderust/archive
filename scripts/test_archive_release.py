@@ -114,7 +114,7 @@ class GitReleaseTest(unittest.TestCase):
             path = Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / name, path)
-        Path(".cz.toml").write_text(re.sub(r'(?m)^version = "[^"]+"
+        Path(".cz.toml").write_text(re.sub(r'(?m)^version = "[^"]+"$', f'version = "{VERSION}"', Path(".cz.toml").read_text()))
         self.base = self.commit()
         release.git("push", "origin", "HEAD:refs/heads/main")
         self.registry = self.enterContext(patch.object(release, "registry_entry", return_value=None))
