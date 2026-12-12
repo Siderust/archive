@@ -2,7 +2,6 @@
 """Validate Archive metadata, prepare data-only patches, and publish existing tags."""
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 from http.client import IncompleteRead
 import io
@@ -30,7 +29,6 @@ DATASETS = tuple(RAW + name for name in (
 ))
 DATA_PATHS = (*DATASETS, RAW + "time_data.provenance.toml",
               "src/time/eop/manifest.toml", "src/time/bundled/snapshot.rs")
-RELEASE_FILES = ("Cargo.toml", "Cargo.lock", "CHANGELOG.md")
 MAIN = "refs/remotes/origin/main"
 
 
@@ -65,13 +63,6 @@ def check_version(version):
                       " with optional prerelease or build metadata")
 
 
-def next_patch(version):
-    if not re.fullmatch(CORE, version):
-        raise Blocked(f"Automatic patches require a stable release baseline; found {version!r}")
-    major, minor, patch = map(int, version.split("."))
-    return f"{major}.{minor}.{patch + 1}"
-
-
 def tag_version(tag):
     if not tag.startswith("v"):
         raise Blocked(f"Expected a v-prefixed version tag; got {tag!r}")
@@ -94,8 +85,8 @@ def current_version(ref=None):
     return version
 
 
-def change_entry(text, version, date=None, body=None):
-    """Read notes or insert a section once, even when Unreleased is absent."""
+def change_entry(text, version):
+    """Read and validate a Commitizen-generated release section."""
     headings = list(re.finditer(r"^## (?!#)(.*)$", text, re.MULTILINE))
     entries = {}
     for i, heading in enumerate(headings):
@@ -114,23 +105,7 @@ def change_entry(text, version, date=None, body=None):
         if not notes:
             raise Blocked(f"CHANGELOG.md [{version}] has no release notes")
         return text, notes
-    if body is None:
-        raise Blocked(f"Missing CHANGELOG.md section [{version}]")
-    # Insert directly below Unreleased, or restore it above the first release.
-    if "Unreleased" in entries:
-        start = entries["Unreleased"][0]
-        position = next((heading.start() for heading in headings if heading.start() > start), len(text))
-        prefix = ""
-    else:
-        position = headings[0].start() if headings else len(text)
-        prefix = "## [Unreleased]\n\n"
-    # Preserve link definitions at the bottom of a changelog with no older releases.
-    links = re.search(r"^\[[^\]]+\]:", text, re.MULTILINE)
-    if links:
-        position = min(position, links.start())
-    before = text[:position].rstrip()
-    entry = f"{prefix}## [{version}] - {date}\n\n{body}"
-    return f"{before}\n\n{entry}\n\n{text[position:]}".rstrip() + "\n", body
+    raise Blocked(f"Missing CHANGELOG.md section [{version}]")
 
 
 def tag_ref(version):
@@ -267,26 +242,6 @@ def resolve_tag(tag, expected):
     return version, commit
 
 
-def prepare_patch(version, new_version, datasets):
-    notes = "### Changed\n- Refreshed the bundled IERS/USNO snapshot.\n" + "\n".join(
-        f"  - `{Path(path).name}`" for path in datasets
-    )
-    changelog = Path("CHANGELOG.md")
-    updated, _ = change_entry(changelog.read_text(), new_version,
-                              datetime.now(timezone.utc).date().isoformat(), notes)
-    # Update only the root package's version and its lock entry. Locked Cargo
-    # commands below verify workspace resolution without upgrading dependencies.
-    for file, section in (("Cargo.toml", "[package]"), ("Cargo.lock", "[[package]]")):
-        path = Path(file)
-        pattern = rf'(?m)^({re.escape(section)}\nname = "{CRATE}"\nversion = "){re.escape(version)}"$'
-        content, count = re.subn(pattern, lambda match: f'{match[1]}{new_version}"', path.read_text())
-        if count != 1:
-            raise Blocked(f"Cannot locate the version field in {file}")
-        path.write_text(content)
-    changelog.write_text(updated)
-    current_version()
-
-
 def refresh():
     summary("Fetching and validating all four IERS/USNO datasets.")
     run("cargo", "run", "--locked", "--release", "--features", "fetch",
@@ -337,17 +292,25 @@ def prepare():
         raise Blocked(f"Release v{current} is incomplete. Resume that version through Publish.")
     verify_published(current, commit, entry)
 
-    version = next_patch(current)
+    # Commit the validated dataset update before asking Commitizen for a patch.
+    # No local commits or tags are pushed until every release check succeeds.
+    dataset_names = ", ".join(Path(path).name for path in datasets)
+    git("add", "-A", "--", *DATA_PATHS)
+    git("commit", "-m", f"fix(data): refresh bundled IERS/USNO snapshot ({dataset_names})")
+    if run("cz", "version", "--project", capture=True).stdout.strip() != current:
+        raise Blocked("Commitizen and Cargo versions disagree")
+    version = run("cz", "bump", "--get-next", "--increment", "PATCH", capture=True).stdout.strip()
+    check_version(version)
     if tag_commit(version) or registry_entry(version) or github_release(version):
         raise Blocked(f"Automatic patch v{version} already exists; inspect its release state")
-    prepare_patch(current, version, datasets)
-    check_metadata()
-    git("add", "-A", "--", *DATA_PATHS, *RELEASE_FILES)
-    git("commit", "-m", f"chore(release): {CRATE} v{version} with refreshed time data")
-    validate_candidate()
+    run("cz", "bump", "--yes", "--increment", "PATCH", "--check-consistency")
+    if check_metadata() != version:
+        raise Blocked("Commitizen-generated release metadata does not match the proposed version")
     commit = git("rev-parse", "HEAD")
     tag = f"v{version}"
-    git("tag", "-a", tag, "-m", f"Release {CRATE} {tag}")
+    if tag_commit(version) != commit or git("cat-file", "-t", tag_ref(version)) != "tag":
+        raise Blocked("Commitizen did not create an annotated tag on the release commit")
+    validate_candidate()
     push_patch(base, version)
     repo = os.environ["GITHUB_REPOSITORY"]
     summary(f"Reserved [tag {tag}](https://github.com/{repo}/tree/{tag}) "

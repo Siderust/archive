@@ -39,9 +39,12 @@ jobs:
       - run: bash scripts/check-release.sh
 
   release-scripts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Load the pinned DevOps tools
+        run: git submodule update --init -- .github/devops
+      - uses: ./.github/devops/actions/setup-commitizen
       - run: python3 scripts/archive-release.py check-metadata
       - run: python3 -B -m unittest discover -s scripts -p 'test_archive_release.py'
 

@@ -18,7 +18,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     outputs:
       tag: ${{ steps.prepare.outputs.tag }}
@@ -39,6 +39,9 @@ jobs:
         with:
           components: rustfmt, clippy
           targets: thumbv7em-none-eabihf
+      - name: Load the pinned DevOps tools
+        run: git submodule update --init -- .github/devops
+      - uses: ./.github/devops/actions/setup-commitizen
       - name: Prepare and reserve a data-only patch
         id: prepare
         env:
