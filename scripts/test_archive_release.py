@@ -110,7 +110,7 @@ class GitReleaseTest(unittest.TestCase):
             path = Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("scientific data")
-        for name in (".cz.toml", "scripts/commitizen-changelog.j2", "scripts/commitizen-sync.py", "scripts/release-sync.json"):
+        for name in (".cz.toml", ".github/devops/templates/commitizen-changelog.j2", ".github/devops/scripts/sync-release-metadata.py", "scripts/release-sync.json"):
             path = Path(name)
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / name, path)
