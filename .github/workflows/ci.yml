@@ -39,7 +39,7 @@ jobs:
       - run: bash scripts/check-release.sh
 
   release-scripts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Load the pinned DevOps tools
