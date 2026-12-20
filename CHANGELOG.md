@@ -6,6 +6,21 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+### BREAKING CHANGE
+- Public quantity fields now use qtty 0.10. Consumers exchanging typed quantities must align their qtty dependency.
+
+### Feat
+- **data**: expose borrowed offline time tables and check firmware profiles (#16)
+- **data**: expose borrowed offline time tables and check firmware profiles
+
+### Fix
+- **ci**: replay prepared releases before the publication tag exists (#18)
+- **ci**: replay prepared releases before the publication tag exists
+- **ci**: run pinned release tooling on Ubuntu 24.04
+- **release**: remove duplicate test fixture tail
+- **release**: correct release rehearsal metadata
+
 ## [0.2.4] - 2026-12-07
 
 ### Changed
