@@ -370,9 +370,9 @@ dependencies = [
 
 [[package]]
 name = "qtty"
-version = "0.8.6"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "272ac3ae378e838cf972bd7670b4aa35a72e299ee1ed15cf5836c341b972e87c"
+checksum = "5a0de86cc1d5d045aee8c8c820fdb89a749a391450db22acf8c0a504e466d06b"
 dependencies = [
  "qtty-core",
  "qtty-derive",
@@ -380,9 +380,9 @@ dependencies = [
 
 [[package]]
 name = "qtty-core"
-version = "0.8.6"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d6d4300d9ea82fdafaeefd3da4c077ce44478afeaba3871c8c84046fb837fca"
+checksum = "9a9605d111ca8f6a0102bb7da4e099eb3d90403b27eba83888cecbf6fbfaa3a0"
 dependencies = [
  "libm",
  "qtty-derive",
@@ -391,9 +391,9 @@ dependencies = [
 
 [[package]]
 name = "qtty-derive"
-version = "0.8.6"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cbfa4741ab3b6da0f7b9f27a76fa03796d85621173aa1f4d242255861f9b77b4"
+checksum = "d5db620080d296fe07f96752d3b66c322fe5cde4837ad3d4dc669da74a968f49"
 dependencies = [
  "proc-macro2",
  "quote",
