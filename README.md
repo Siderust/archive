@@ -78,7 +78,8 @@ workspace when used through a local `path` dependency.
 
 ### Quantity compatibility
 
-This source tree uses `qtty` 0.10 for typed dataset fields. Consumers that
+This source tree requires `qtty` 0.10.1 or a compatible patch for typed
+dataset fields. Consumers that
 pass quantities such as `Second`, `Arcsecond` or `Kilometer` across the Rust
 API must use the same minor version. The dataset files and their units are
 unchanged.
