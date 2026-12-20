@@ -91,6 +91,9 @@ pub mod error;
 pub mod manifest;
 pub mod provenance;
 
+#[cfg(feature = "bundled-time")]
+pub mod offline;
+
 #[cfg(feature = "vsop")]
 pub mod vsop;
 

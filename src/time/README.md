@@ -18,7 +18,7 @@ and Earth Orientation Parameters.
 ```bash
 sed -n '1,220p' archive/src/time/manifest.toml
 sed -n '1,220p' archive/src/time/eop/manifest.toml
-sed -n '1,120p' archive/src/time/bundled/time_data.provenance.toml
+sed -n '1,120p' archive/src/time/eop/raw/time_data.provenance.toml
 ```
 
 Build the module:

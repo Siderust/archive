@@ -106,6 +106,73 @@ unchanged.
 | `lagrange` | Sun-Earth Lagrange Chebyshev kernel references. |
 | `pluto` | Meeus 1998 abbreviated Pluto series. |
 
+## Offline access and firmware checks
+
+Disable default features for bare metal. Archive still links `alloc` for the
+manifest, owned provenance and errors. Its target dependencies include
+qtty, chrono and serde with alloc, TOML and SHA-256. Build scripts run on
+the host. Only `fetch` enables the network client and implies `std`.
+Check feature unification in the final application with
+`cargo tree -e normal,features --target thumbv7em-none-eabihf`.
+
+With just `bundled-time`, use the generated tables without constructing a
+bundle, parsing text or accessing a filesystem.
+
+```rust
+use siderust_archive::offline::{bundled_delta_t, snapshot::UTC_TAI_SEGMENTS};
+
+let table = bundled_delta_t();
+let rows = table.bracket(table.observed_end_mjd()).unwrap();
+assert_eq!(rows.len(), 1);
+assert!(!UTC_TAI_SEGMENTS.is_empty());
+```
+
+`DeltaTView::new` borrows caller-owned (MJD, seconds) pairs. With `time`,
+`TimeDataBundle::delta_t_view` validates the same contract on owned data.
+A lookup returns one exact sample or two neighbors. It rejects non-finite
+and out-of-range MJDs. The observed cutoff is inclusive. Predictions use
+the archive's continuity adjustment. No interpolation or EOP is supplied
+by this snapshot. Use the generated start/end constants and the
+[raw input hashes](src/time/eop/raw/time_data.provenance.toml) for the
+revision in use. The final open UTC segment cannot predict future leap seconds.
+
+Select each theory independently. The compact profiles use libm and expose
+`SOURCE_SHA256` for the raw inventory. The full generators accept the same
+input pins via `SIDERUST_VSOP87_SHA256` and `SIDERUST_ELP2000_SHA256`.
+Use checked compact functions for finite JD TDB in [2458849.5, 2470172.5).
+Full features supply coefficients without an epoch policy. See the reports
+below for the frames, truncation budgets and sampled DE440s errors.
+
+Run these checks from the checkout with Rust, jq and GNU binutils.
+
+```sh
+rustup target add thumbv7em-none-eabihf riscv32imac-unknown-none-elf
+cargo test --locked --no-default-features --features bundled-time --test offline
+cargo test --locked --no-default-features --features vsop,elp,vsop-compact,elp-compact
+bash scripts/check-offline.sh
+bash scripts/check-offline.sh riscv32imac-unknown-none-elf
+```
+
+GNU size totals in bytes with rustc 1.100.0, release libraries and a
+size-optimized probe. All probes had zero .data and .bss bytes.
+
+| Linked workload | Thumb v7EM hard float | RV32IMAC |
+|---|---:|---:|
+| UTC segments and ΔT lookup, standalone source module | 12,808 | 12,982 |
+| Same lookup via Archive with bundled-time | 13,018 | 13,076 |
+| Earth VSOP87E full / compact | 149,790 / 30,118 | 148,626 / 29,372 |
+| Moon ELP full / compact | 4,150,336 / 30,078 | 4,149,894 / 30,428 |
+| Earth and Moon compact | 44,158 | 44,372 |
+
+Only the standalone probe compiles [the shared module](src/offline.rs)
+directly with core and no allocator. Cargo consumers still need an allocator.
+The Archive probes use a rejecting allocator and inspect linked symbols.
+The script checks selected features and .rodata size. The 4–32 KiB window
+keeps the measured 8,952–19,440 byte compact and snapshot workloads distinct
+from missing tables and full workloads above 100,000 bytes. These are link
+regression checks. They do not measure peak RAM, stack, timing or execution
+on a board.
+
 ## Compact embedded planetary positions
 
 ```toml
