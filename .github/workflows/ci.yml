@@ -37,6 +37,8 @@ jobs:
             target
           key: cargo-${{ runner.os }}-${{ matrix.toolchain }}-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
       - run: bash scripts/check-release.sh
+      - run: cargo test --locked --no-default-features --features bundled-time --test offline
+      - run: bash scripts/check-offline.sh
 
   release-scripts:
     runs-on: ubuntu-24.04

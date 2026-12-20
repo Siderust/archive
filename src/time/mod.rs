@@ -138,6 +138,16 @@ impl TimeDataBundle {
         &self.modern_delta_t_points
     }
 
+    /// Validate and borrow this bundle’s ΔT samples without copying them.
+    pub fn delta_t_view(
+        &self,
+    ) -> Result<crate::offline::DeltaTView<'_>, crate::offline::DeltaTError> {
+        crate::offline::DeltaTView::new(
+            self.modern_delta_t_points(),
+            self.modern_delta_t_observed_end_mjd(),
+        )
+    }
+
     pub fn modern_delta_t_observed_end_mjd(&self) -> f64 {
         self.modern_delta_t_observed_end_mjd
     }

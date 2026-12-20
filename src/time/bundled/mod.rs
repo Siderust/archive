@@ -3,7 +3,7 @@
 
 //! Compiled UTC-TAI and ΔT fallback tables checked into the archive crate.
 
-pub mod snapshot;
+pub use crate::offline::snapshot;
 
 pub use snapshot::{
     DELTA_T_OBSERVED_URL, DELTA_T_PREDICTIONS_URL, MODERN_DELTA_T_END_MJD,
