@@ -18,8 +18,19 @@ jobs:
           persist-credentials: false
       - uses: ./.github/devops/actions/setup-commitizen
       - name: Rehearse release without pushing
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # A prepared release has no public tag yet. Replay the exact PR
+          # commit from its approved parent, not the synthetic merge commit.
+          if [[ "$(git show -s --format=%s "$HEAD_SHA")" == 'chore(release): '* ]]; then
+            bash .github/devops/scripts/check-release.sh --governed "$BASE_SHA" "$HEAD_SHA" CHANGELOG.md
+            python3 scripts/archive-release.py check-metadata
+            exit 0
+          fi
+
           git config user.name "Release rehearsal"
           git config user.email "release-rehearsal@example.invalid"
           old="$(cz version --project)"
@@ -33,7 +44,7 @@ jobs:
           test "$(git cat-file -t "refs/tags/v$new")" = tag
           test "$(git rev-parse "refs/tags/v${new}^{commit}")" = "$(git rev-parse HEAD)"
           python3 scripts/archive-release.py check-metadata
-          python - "$old" <<'PY'
+          python3 - "$old" <<'PY'
           import sys, re, os
           from pathlib import Path
           before = Path(os.environ["RUNNER_TEMP"], "changelog-before.md").read_text()
