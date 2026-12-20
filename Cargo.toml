@@ -60,7 +60,7 @@ pluto = []
 
 [dependencies]
 libm = { version = "0.2", optional = true }
-qtty = { version = "0.8", default-features = false, features = ["astro", "density", "alloc"] }
+qtty = { version = "0.10", default-features = false, features = ["astro", "density", "alloc"] }
 chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 toml = { version = "1.1", default-features = false, features = ["parse", "serde", "display"] }

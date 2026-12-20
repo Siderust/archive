@@ -76,6 +76,13 @@ siderust-archive = { version = "0.2.0", default-features = false, features = ["v
 The crate declares its own `[workspace]`, so it is not absorbed into a parent
 workspace when used through a local `path` dependency.
 
+### Quantity compatibility
+
+This source tree uses `qtty` 0.10 for typed dataset fields. Consumers that
+pass quantities such as `Second`, `Arcsecond` or `Kilometer` across the Rust
+API must use the same minor version. The dataset files and their units are
+unchanged.
+
 ## Feature Flags
 
 | Feature | Description |
