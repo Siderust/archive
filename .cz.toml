@@ -2,7 +2,7 @@
 name = "cz_conventional_commits"
 allowed_prefixes = []
 version_provider = "commitizen"
-version = "0.3.0"
+version = "0.3.1"
 version_scheme = "semver2"
 tag_format = "v$version"
 legacy_tag_formats = ["$version"]

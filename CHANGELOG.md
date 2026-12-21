@@ -6,6 +6,10 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+### Fix
+- **data**: refresh bundled IERS/USNO snapshot (finals2000A.all)
+
 ## [0.3.0] - 2026-12-20
 ### BREAKING CHANGE
 - Public quantity fields now use qtty 0.10. Consumers exchanging typed quantities must align their qtty dependency.
