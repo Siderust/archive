@@ -79,12 +79,12 @@ bytes  = 1483
 [[files]]
 path   = "raw/finals2000A.all"
 format = "iers-finals2000a"
-sha256 = "e39100e6c73bfac1c56ec81cf08152f39bad973947b320a21edaa6ae38a7c4cb"
-bytes  = 3781808
+sha256 = "d5d82c50f00c07768116e124da0863c663d2eaaad82661a6950be1f19396d92c"
+bytes  = 3784440
 
 [[files]]
 path   = "raw/time_data.provenance.toml"
 format = "siderust-time-provenance-toml"
-sha256 = "90ba944c7a1b07cef8c4486a9e99fe58f78ead507f865d5d29e659bb56e28c71"
+sha256 = "314d762c486c3039cb66832a1f3ad2ac2c8c57a84f50c54174492e7880fc4a78"
 bytes  = 396
 # END GENERATED FILE ENTRIES — update-time-data
